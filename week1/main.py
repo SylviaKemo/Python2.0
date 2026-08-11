@@ -1,107 +1,48 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
+from database import books_collection
+from bson import ObjectId
 
 
-class MessageInput(BaseModel):
-    text: str
-    sender: str
-    language: str
-
-
-class StudentRecord(BaseModel):
-    name: str
-    age: int
-    course: str
-
-class Library(BaseModel):
-    id: str
+class Book(BaseModel):
     name: str
     author: str
     
 
-
-students = {
-    "1": {"name": "sylvia", "grade": "A"},
-    "2": {"name": "john", "grade": "B"},
-    "3": {"name": "alice", "grade": "A-"}
-}
-
 app = FastAPI()
 
-# @app.get("/")
-# def home() :
-#     return {"message": "Hello Sylvia!"}
-
-# @app.get("/greet/{name}")
-# def greet(name: str):
-#     return {"message": f"Hello, {name}! Welcome to your AI journey. "}
-
-
-# @app.post("/message")
-# def receive_message(data: MessageInput) :
-#     response_text = f"You have received a message from {data.sender} in {data.language} saying '{data.text}'"
-
-#     return {
-#         "received": data.text,
-#         "from": data.sender,
-#         "language": data.language,
-#         "status":"Message received succesfully"
-#     }
-
-# students record api
-
-# @app.get("/")
-# def student_records():
-#     return{
-#         "message": "Student Record API"
-#     }
-
-# @app.get("/student/{student_id}")
-# def student_record(student_id: str):
-#     if student_id in students:
-#         return students[student_id]
-#     else:
-#         return {"error": "Student not found"}
-
-# @app.post("/student")
-# def student(data: StudentRecord):
-#     return {
-#         "name": data.name,
-#         "age": data.age,
-#         "course": data.course,
-#         "message":" You have successfully created this student"
-#     }
-
-
 # a simple book list api
-
-library = {
-    "1":{"name": "Pearls", "author": "James Koinange"},
-    "2":{"name": "Mastery", "author": "  Rick Grimes"},
-    "3":{"name": "Power", "author": "Anne Waitheka"},
-}
-
 
 
 # fetch all books
 @app.get("/")
-def retrieve_books():
-    return(library)
+async def retrieve_books():
+    books = await books_collection.find().to_list(100)
+    for book in books:
+        book["_id"] = str(book["_id"])
+    return books
 
 # fetch specific book
 @app.get("/book/{book_id}")
-def retrieve_book(book_id : str):
-    if book_id in library:
-        return library[book_id]
-    else:
-        return{"error":"There is no such book"}
+async def retrieve_book(book_id : str):
+    book = await books_collection.find_one({"_id": ObjectId(book_id)})
+    if not book:
+        return {"error": "There is no such book"}
+
+    book["_id"] = str(book["_id"])
+    return book
 
 # # create a book
 @app.post("/book/create")
-def create_book(data: Library):
-    library[data.id] = {"name": data.name, "author": data.author}
-    return{
+async def create_book(data: Book):
+   new_book = data.model_dump()
+   result = await books_collection.insert_one(new_book)
+   return {"message": "Book created successfully", "id": str(result.inserted_id)}
 
-        **data.model_dump(),"message": "You have successfully created a book"
-    }
+@app.delete("/book/{book_id}")
+async def delete_book(book_id: str):
+    result = await books_collection.delete_one({"_id": ObjectId("_id")})
+    if result.deleted_count == 0:
+        return {"error": "There is no such book"}
 
+    return {"message": "Book successfully deleted"}
