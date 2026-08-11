@@ -11,11 +11,20 @@ class MessageInput(BaseModel):
 class StudentRecord(BaseModel):
     name: str
     age: int
-    grade: str
     course: str
 
+class Library(BaseModel):
+    id: str
+    name: str
+    author: str
+    
 
 
+students = {
+    "1": {"name": "sylvia", "grade": "A"},
+    "2": {"name": "john", "grade": "B"},
+    "3": {"name": "alice", "grade": "A-"}
+}
 
 app = FastAPI()
 
@@ -41,23 +50,58 @@ app = FastAPI()
 
 # students record api
 
+# @app.get("/")
+# def student_records():
+#     return{
+#         "message": "Student Record API"
+#     }
+
+# @app.get("/student/{student_id}")
+# def student_record(student_id: str):
+#     if student_id in students:
+#         return students[student_id]
+#     else:
+#         return {"error": "Student not found"}
+
+# @app.post("/student")
+# def student(data: StudentRecord):
+#     return {
+#         "name": data.name,
+#         "age": data.age,
+#         "course": data.course,
+#         "message":" You have successfully created this student"
+#     }
+
+
+# a simple book list api
+
+library = {
+    "1":{"name": "Pearls", "author": "James Koinange"},
+    "2":{"name": "Mastery", "author": "  Rick Grimes"},
+    "3":{"name": "Power", "author": "Anne Waitheka"},
+}
+
+
+
+# fetch all books
 @app.get("/")
-def student_records():
+def retrieve_books():
+    return(library)
+
+# fetch specific book
+@app.get("/book/{book_id}")
+def retrieve_book(book_id : str):
+    if book_id in library:
+        return library[book_id]
+    else:
+        return{"error":"There is no such book"}
+
+# # create a book
+@app.post("/book/create")
+def create_book(data: Library):
+    library[data.id] = {"name": data.name, "author": data.author}
     return{
-        "message": "Student Record API"
+
+        **data.model_dump(),"message": "You have successfully created a book"
     }
 
-@app.get("/student/{student_id}")
-def student_record(student_id: str):
-    return {
-        "name": student_id
-    }
-
-@app.post("/student")
-def student(data: StudentRecord):
-    return {
-        "name": data.name,
-        "age": data.age,
-        "course": data.course,
-        "message":" You have successfully created this student"
-    }
